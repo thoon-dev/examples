@@ -1,0 +1,8 @@
+{
+  "channel": "stable",
+  "assets": [
+    { "file": "hello-thoon-{version}-darwin-arm64.tar.gz", "platform": "darwin", "arch": "aarch64" },
+    { "file": "hello-thoon-{version}-linux-x64.tar.gz", "platform": "linux", "arch": "x86_64" },
+    { "file": "hello-thoon-{version}-windows-x64.zip", "platform": "windows", "arch": "x86_64", "variant": "zip" }
+  ]
+}

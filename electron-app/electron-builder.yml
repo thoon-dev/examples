@@ -1,0 +1,12 @@
+appId: dev.thoon.examples.electron
+productName: Hello
+# electron-updater needs ${version} in the name to find the blockmap of the installed version
+artifactName: ${name}-${version}-${os}-${arch}.${ext}
+mac:
+  target: [zip, dmg]
+win:
+  target: [nsis]
+publish:
+  provider: generic
+  url: https://thoon-api.thoon.workers.dev/u/thoon-test-001/thoon-test-cli/ch/electron
+  useMultipleRangeRequest: false

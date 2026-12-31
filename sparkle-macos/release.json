@@ -1,0 +1,7 @@
+{
+  "channel": "sparkle",
+  "signatureField": "edSignature",
+  "assets": [
+    { "file": "Hello-{version}-arm64.zip", "platform": "darwin", "arch": "aarch64", "variant": "zip", "minOsVersion": "13.0" }
+  ]
+}

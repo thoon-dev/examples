@@ -1,0 +1,107 @@
+# Publishes every example to a live Thoon workspace, then checks what users would get.
+# Needs the repository variables THOON_WORKSPACE_ID and THOON_OIDC_POLICY_ID. See the README.
+name: End-to-end publish
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-publish # two runs at once would replace each other's release in the feeds
+
+env:
+  THOON_API_URL: ${{ vars.THOON_API_URL || 'https://thoon-api.thoon.workers.dev' }}
+  THOON_DASH_URL: ${{ vars.THOON_DASH_URL || 'https://thoon-dash.thoon.workers.dev' }}
+  THOON_WORKSPACE: ${{ vars.THOON_WORKSPACE || 'thoon-test-001' }}
+  THOON_PROJECT: ${{ vars.THOON_PROJECT || 'thoon-test-cli' }}
+  THOON_WORKSPACE_ID: ${{ vars.THOON_WORKSPACE_ID }}
+  THOON_OIDC_POLICY_ID: ${{ vars.THOON_OIDC_POLICY_ID }}
+
+jobs:
+  version:
+    # A scheduled run does nothing until the policy exists. A manual one fails and says what is missing.
+    if: github.event_name == 'workflow_dispatch' || vars.THOON_OIDC_POLICY_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check the settings
+        run: |
+          for name in THOON_WORKSPACE_ID THOON_OIDC_POLICY_ID; do
+            [ -n "${!name}" ] || { echo "::error::Set the repository variable $name"; exit 1; }
+          done
+      - id: version
+        name: Pick a version higher than any before it
+        run: echo "version=1.$GITHUB_RUN_NUMBER.$((GITHUB_RUN_ATTEMPT - 1))" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: version
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    name: publish ${{ matrix.example }}
+    needs: [version, package]
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [cli-app, tauri-app, electron-app, sparkle-macos, squirrel-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # signs in to Thoon without a stored key
+    env:
+      EXAMPLE: ${{ matrix.example }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.example }}
+          path: ${{ matrix.example }}/dist
+      - name: Publish
+        run: node scripts/publish.mjs "$EXAMPLE" "$VERSION"
+      - name: Verify
+        run: node scripts/verify.mjs "$EXAMPLE" "$VERSION"
+
+  install:
+    name: install on ${{ matrix.runner }}
+    needs: [version, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      THOON_INSTALL_DIR: ${{ github.workspace }}/bin
+    steps:
+      - name: install.sh
+        if: runner.os != 'Windows'
+        run: |
+          for origin in "$THOON_API_URL" "$THOON_DASH_URL"; do
+            rm -rf "$THOON_INSTALL_DIR"
+            curl -fsSL "$origin/u/$THOON_WORKSPACE/$THOON_PROJECT/install.sh" | sh
+            installed="$("$THOON_INSTALL_DIR/hello-thoon" --version)"
+            [ "$installed" = "$VERSION" ] || { echo "::error::$origin installed $installed, not $VERSION"; exit 1; }
+          done
+      - name: install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($origin in $env:THOON_API_URL, $env:THOON_DASH_URL) {
+            Remove-Item $env:THOON_INSTALL_DIR -Recurse -Force -ErrorAction SilentlyContinue
+            Invoke-RestMethod "$origin/u/$env:THOON_WORKSPACE/$env:THOON_PROJECT/install.ps1" | Invoke-Expression
+            $installed = & "$env:THOON_INSTALL_DIR/hello-thoon.exe" --version
+            if ($installed -ne $env:VERSION) { throw "$origin installed $installed, not $env:VERSION" }
+          }

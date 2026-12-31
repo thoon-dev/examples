@@ -1,0 +1,8 @@
+{
+  "channel": "tauri",
+  "signatureField": "minisignSignature",
+  "assets": [
+    { "file": "Hello_{version}_aarch64.app.tar.gz", "platform": "darwin", "arch": "aarch64" },
+    { "file": "Hello_{version}_x64-setup.exe", "platform": "windows", "arch": "x86_64" }
+  ]
+}

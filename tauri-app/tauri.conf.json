@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Hello",
+  "version": "1.0.0",
+  "identifier": "dev.thoon.examples.tauri",
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "YOUR_TAURI_PUBLIC_KEY",
+      "endpoints": [
+        "https://thoon-api.thoon.workers.dev/u/thoon-test-001/thoon-test-cli/ch/tauri/latest.json?platform={{target}}&arch={{arch}}&currentVersion={{current_version}}"
+      ]
+    }
+  }
+}

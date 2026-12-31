@@ -1,0 +1,9 @@
+{
+  "channel": "electron",
+  "assets": [
+    { "file": "hello-electron-{version}-mac-arm64.zip", "platform": "darwin", "arch": "aarch64", "variant": "zip" },
+    { "file": "hello-electron-{version}-mac-arm64.zip.blockmap", "platform": "darwin", "arch": "aarch64", "variant": "zip", "kind": "blockmap" },
+    { "file": "hello-electron-{version}-win-x64.exe", "platform": "windows", "arch": "x86_64" },
+    { "file": "hello-electron-{version}-win-x64.exe.blockmap", "platform": "windows", "arch": "x86_64", "kind": "blockmap" }
+  ]
+}

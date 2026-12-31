@@ -1,0 +1,10 @@
+{
+  "name": "hello-electron",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Packages a build for electron-updater",
+  "license": "MIT",
+  "devDependencies": {
+    "app-builder-bin": "4.2.0"
+  }
+}

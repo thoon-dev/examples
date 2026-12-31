@@ -1,0 +1,6 @@
+{
+  "channel": "squirrel",
+  "assets": [
+    { "file": "HelloThoon-{version}-full.nupkg", "platform": "windows", "arch": "x86_64" }
+  ]
+}
