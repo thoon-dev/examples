@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: thoon-dev/thoon/actions/check@main
         with:
           working-directory: ${{ matrix.example }}
           fail-on-warnings: true

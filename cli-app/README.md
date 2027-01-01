@@ -6,7 +6,7 @@
 ./build.sh 0.1.0
 ```
 
-After a release, install the program with (replace `acme/my-app` with your workspace and project; use `https://thoon-api.thoon.workers.dev` if pointing at the preview host):
+After a release, install the program with (replace `acme/my-app` with your workspace and project):
 
 ```bash
 curl -fsSL https://api.thoon.dev/u/acme/my-app/install.sh | sh

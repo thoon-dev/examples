@@ -13,8 +13,8 @@ concurrency:
   group: e2e-publish # two runs at once would replace each other's release in the feeds
 
 env:
-  THOON_API_URL: ${{ vars.THOON_API_URL || 'https://thoon-api.thoon.workers.dev' }}
-  THOON_DASH_URL: ${{ vars.THOON_DASH_URL || 'https://thoon-dash.thoon.workers.dev' }}
+  THOON_API_URL: ${{ vars.THOON_API_URL || 'https://api.thoon.dev' }}
+  THOON_DASH_URL: ${{ vars.THOON_DASH_URL || 'https://app.thoon.dev' }}
   THOON_WORKSPACE: ${{ vars.THOON_WORKSPACE || 'thoon-test-001' }}
   THOON_PROJECT: ${{ vars.THOON_PROJECT || 'thoon-test-cli' }}
   THOON_WORKSPACE_ID: ${{ vars.THOON_WORKSPACE_ID }}

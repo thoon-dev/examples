@@ -1,6 +1,6 @@
 # Thoon examples
 
-Small apps released with [Thoon](https://thoon.dev) from GitHub Actions, without a stored key.
+Reference examples for shipping and updating client-installed software (desktop apps, CLIs, mobile, and embedded systems) with [Thoon](https://thoon.dev) from GitHub Actions, without a stored key. Full documentation is at [docs.thoon.dev](https://docs.thoon.dev).
 
 | Example | Updater | Feed | What is published |
 | --- | --- | --- | --- |
