@@ -23,6 +23,16 @@ You need Go 1.25, Node.js 24, `zip` and `shasum`. `sparkle-macos` also needs a M
 
 Each example writes to its own `dist` folder.
 
+## Try it offline with zero account
+
+Build `cli-app`, generate static update feeds locally with `thoon export-static`, and run the local mock smoke test — no Thoon account or network calls required:
+
+```bash
+./cli-app/build.sh 0.1.0
+thoon export-static --from-dir cli-app/dist --version 0.1.0 --base-url https://updates.example.com --out /tmp/thoon-out
+node scripts/smoke-local.mjs
+```
+
 ## Release from your fork
 
 1. Create a project in Thoon, and set these repository variables. They are not secrets.

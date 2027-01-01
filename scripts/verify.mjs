@@ -5,12 +5,14 @@ import { createPublicKey, verify as verifySignature } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
-import { API_URL, PROJECT, WORKSPACE, digest, findProjectId, readRelease, request, signIn } from "./thoon.mjs";
+import { API_URL, PROJECT, WORKSPACE, assertSafeUrl, digest, findProjectId, readRelease, request, signIn } from "./thoon.mjs";
 
 const [example, version] = process.argv.slice(2);
 if (!example || !version) throw new Error("Usage: node scripts/verify.mjs <example> <version>");
 
-const DASHBOARD_URL = (process.env.THOON_DASH_URL || "https://thoon-dash.thoon.workers.dev").replace(/\/+$/, "");
+const DASHBOARD_URL = process.env.THOON_DASH_URL?.trim()
+  ? assertSafeUrl(process.env.THOON_DASH_URL.trim(), "THOON_DASH_URL")
+  : null;
 const FEED_DEADLINE_MS = 120_000; // Feeds are cached for up to a minute
 
 const { channel, assets } = await readRelease(example, version);
@@ -237,10 +239,11 @@ async function checkMcp(origin, name, { token, projectId }) {
   });
 }
 
+const origins = [["api", API_URL], ...(DASHBOARD_URL ? [["dash", DASHBOARD_URL]] : [])];
 const session = await signIn();
 const projectId = await findProjectId(session.api);
 await Promise.all(
-  [["api", API_URL], ["dash", DASHBOARD_URL]].map(async ([name, origin]) => {
+  origins.map(async ([name, origin]) => {
     await checksByExample[example](origin, name);
     if (example === "cli-app") await checkMcp(origin, name, { token: session.token, projectId });
   }),

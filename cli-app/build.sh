@@ -23,5 +23,9 @@ build windows amd64 hello-thoon.exe
 (cd "$work/windows-amd64" && zip -q "$OLDPWD/dist/hello-thoon-$version-windows-x64.zip" hello-thoon.exe)
 
 cd dist
-shasum -a 256 -- hello-thoon-* > SHA256SUMS
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum -- hello-thoon-* > SHA256SUMS
+else
+  shasum -a 256 -- hello-thoon-* > SHA256SUMS
+fi
 cat SHA256SUMS

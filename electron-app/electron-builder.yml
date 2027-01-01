@@ -6,7 +6,11 @@ mac:
   target: [zip, dmg]
 win:
   target: [nsis]
+  signtoolOptions:
+    # Match the subject of your Windows code-signing certificate so electron-updater verifies the publisher
+    publisherName: Example Inc.
 publish:
   provider: generic
-  url: https://thoon-api.thoon.workers.dev/u/thoon-test-001/thoon-test-cli/ch/electron
+  # Replace acme/my-app with your workspace and project (or your own custom domain)
+  url: https://api.thoon.dev/u/acme/my-app/ch/electron
   useMultipleRangeRequest: false

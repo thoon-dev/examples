@@ -11,7 +11,7 @@
     "updater": {
       "pubkey": "YOUR_TAURI_PUBLIC_KEY",
       "endpoints": [
-        "https://thoon-api.thoon.workers.dev/u/thoon-test-001/thoon-test-cli/ch/tauri/latest.json?platform={{target}}&arch={{arch}}&currentVersion={{current_version}}"
+        "https://api.thoon.dev/u/acme/my-app/ch/tauri/latest.json?platform={{target}}&arch={{arch}}&currentVersion={{current_version}}"
       ]
     }
   }

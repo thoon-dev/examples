@@ -2,10 +2,36 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
-export const API_URL = (process.env.THOON_API_URL || "https://thoon-api.thoon.workers.dev").replace(/\/+$/, "");
-export const WORKSPACE = process.env.THOON_WORKSPACE || "thoon-test-001";
-export const PROJECT = process.env.THOON_PROJECT || "thoon-test-cli";
+function requireEnv(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is not set. Set THOON_API_URL, THOON_WORKSPACE, and THOON_PROJECT.`);
+  return value;
+}
+
+/** Rejects plaintext http:// except on loopback addresses (for local smoke tests). */
+export function assertSafeUrl(raw, label = "URL") {
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`${label} is not a valid URL: ${raw}`);
+  }
+  const isLoopback =
+    parsed.hostname === "localhost" ||
+    parsed.hostname === "127.0.0.1" ||
+    parsed.hostname === "[::1]" ||
+    parsed.hostname === "::1";
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLoopback)) {
+    throw new Error(`${label} must use https:// (got ${parsed.protocol}//${parsed.host})`);
+  }
+  return parsed.toString().replace(/\/+$/, "");
+}
+
+export const API_URL = assertSafeUrl(requireEnv("THOON_API_URL"), "THOON_API_URL");
+export const WORKSPACE = requireEnv("THOON_WORKSPACE");
+export const PROJECT = requireEnv("THOON_PROJECT");
 
 const ATTEMPTS = 4;
 
@@ -30,15 +56,9 @@ async function readJson(res, label) {
   return JSON.parse(text);
 }
 
-function requireEnv(name) {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-}
-
 /** Keeps a token out of the job's log. */
 function mask(secret) {
-  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${secret}`);
+  if (process.env.GITHUB_ACTIONS && secret) console.log(`::add-mask::${secret}`);
   return secret;
 }
 
@@ -46,11 +66,11 @@ function mask(secret) {
 async function exchangeOidcToken() {
   const tenantId = requireEnv("THOON_WORKSPACE_ID");
   const policyId = requireEnv("THOON_OIDC_POLICY_ID");
-  const url = new URL(requireEnv("ACTIONS_ID_TOKEN_REQUEST_URL"));
+  const url = new URL(assertSafeUrl(requireEnv("ACTIONS_ID_TOKEN_REQUEST_URL"), "ACTIONS_ID_TOKEN_REQUEST_URL"));
   // Thoon accepts only tokens made for this workspace
   url.searchParams.set("audience", `thoon://t/${tenantId}`);
   const identity = await readJson(
-    await request(url, { headers: { Authorization: `Bearer ${requireEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN")}` } }),
+    await request(url, { headers: { Authorization: `Bearer ${mask(requireEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN"))}` } }),
     "GitHub identity token",
   );
   const session = await readJson(
@@ -67,7 +87,7 @@ async function exchangeOidcToken() {
 
 /** Signs in and returns a function that calls the API. THOON_API_KEY is for runs on your own machine. */
 export async function signIn() {
-  const token = process.env.THOON_API_KEY || (await exchangeOidcToken());
+  const token = process.env.THOON_API_KEY ? mask(process.env.THOON_API_KEY) : await exchangeOidcToken();
   const api = async (method, path, body, headers = {}) =>
     readJson(
       await request(`${API_URL}${path}`, {
@@ -102,11 +122,11 @@ export async function readRelease(example, version) {
     assets: await Promise.all(
       assets.map(async ({ file, ...target }) => {
         const fileName = file.replaceAll("{version}", version);
-        const path = new URL(`dist/${fileName}`, root);
+        const filePath = fileURLToPath(new URL(`dist/${fileName}`, root));
         const signature = signatureField
-          ? { [signatureField]: (await readFile(`${path.pathname}.sig`, "utf8")).trim() }
+          ? { [signatureField]: (await readFile(`${filePath}.sig`, "utf8")).trim() }
           : {};
-        return { fileName, bytes: await readFile(path), ...target, ...signature };
+        return { fileName, bytes: await readFile(filePath), ...target, ...signature };
       }),
     ),
   };
@@ -120,7 +140,8 @@ export async function upload(api, projectId, { fileName, bytes }) {
     sizeBytes: bytes.length,
     sha256: digest("sha256", bytes),
   });
-  const sent = await request(target.url, { method: target.method, headers: target.headers, body: bytes });
+  const uploadUrl = assertSafeUrl(target.url, `Upload target URL for ${fileName}`);
+  const sent = await request(uploadUrl, { method: target.method, headers: target.headers, body: bytes });
   if (!sent.ok) throw new Error(`Upload of ${fileName} failed (${sent.status}): ${await sent.text()}`);
   await api("PATCH", `/v1/uploads/${id}`);
   console.log(`Uploaded ${fileName} (${bytes.length} bytes)`);

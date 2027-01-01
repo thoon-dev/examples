@@ -2,21 +2,66 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   package:
     uses: ./.github/workflows/package.yml
     with:
       version: 0.0.${{ github.run_number }}
+      retention-days: 1
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: ShellCheck
+        run: shellcheck ./*/*.sh
+      - name: Node syntax check
+        run: |
+          for file in scripts/*.mjs electron-app/main.mjs; do
+            node --check "$file"
+          done
+      - name: Go vet (cli-app)
+        working-directory: cli-app
+        run: go vet ./...
+      - name: Offline mock smoke test
+        run: node scripts/smoke-local.mjs
+
+  updater-check:
+    name: check ${{ matrix.example }}
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [electron-app, tauri-app, sparkle-macos]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - run: shellcheck ./*/*.sh
-      - run: for file in scripts/*.mjs; do node --check "$file"; done
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: thoon-dev/thoon/actions/check@v1
+        with:
+          working-directory: ${{ matrix.example }}
+          fail-on-warnings: true
